@@ -55,7 +55,7 @@ const SECTIONS = [
     ["httpProtocol", "HTTP Protocol", "swap"], ["tlsVersion", "TLS Version", "lock"],
   ] },
   { title: "دستگاه شما", icon: "monitor", cls: "full", fields: [
-    ["user_agent", "User‑Agent", "monitor"], ["accept_language", "Accept‑Language", "translate"],
+    ["user_agent", "User\u2011Agent", "monitor"], ["accept_language", "Accept\u2011Language", "translate"],
   ] },
 ];
 
@@ -83,7 +83,6 @@ const ICONS = {
   braces: '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/>',
   external: '<path d="M7 17 17 7M8 7h9v9"/>',
   terminal: '<path d="m5 8 5 4-5 4M13 17h6"/>',
-  list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
 };
 
 // HTML escaping: esc0 keeps empty as empty, esc shows a dash for empty
@@ -128,8 +127,7 @@ const CSS = `
 :root{color-scheme:dark light;
   --bg:oklch(.14 .025 275);--fg:oklch(.98 .008 275);--mute:oklch(.8 .03 275);--card:oklch(1 0 0/.04);--line:oklch(1 0 0/.09);
   --a:oklch(.72 .19 285);--b:oklch(.84 .13 200);--ok:oklch(.82 .17 160);--on:oklch(.16 .03 275);--glow:.5;--w:200;--wip:100;
-  --font:Vazirmatn,"Vazir","IRANSansX","SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  --font:Vazirmatn,"Vazir","IRANSansX","SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif}
 @media(prefers-color-scheme:light){:root{--bg:oklch(.975 .008 275);--fg:oklch(.16 .03 275);--mute:oklch(.4 .03 275);--card:oklch(1 0 0/.72);
   --line:oklch(.2 .03 275/.1);--a:oklch(.55 .22 285);--b:oklch(.62 .14 215);--ok:oklch(.62 .17 155);--on:#fff;--glow:.22;--w:260;--wip:150}}
 *{box-sizing:border-box;margin:0}
@@ -148,11 +146,6 @@ main{max-width:1040px;margin:auto;padding:clamp(18px,4vw,40px) clamp(14px,4vw,28
 .mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:var(--on);font:300 21px/1 var(--font);
   background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 8px 24px -10px var(--a)}
 .logo i{font-style:normal;color:var(--mute)}
-.top-r{display:inline-flex;align-items:center;gap:16px}
-.gh{display:inline-flex;align-items:center;gap:7px;color:var(--mute);text-decoration:none;font-size:14px;
-  border:1px solid var(--line);border-radius:999px;padding:5px 14px;transition:color .2s,border-color .2s,transform .2s}
-.gh:hover{color:var(--fg);border-color:color-mix(in oklab,var(--b) 55%,var(--line));transform:translateY(-1px)}
-.gh .ico{width:15px;height:15px}
 .live{display:inline-flex;align-items:center;gap:9px;color:var(--mute);font-size:14px}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:ping 2.2s infinite}
 .card{position:relative;border-radius:22px;background:var(--card);border:1px solid var(--line);
@@ -198,10 +191,8 @@ h2 .ico,summary .ico{color:var(--b)}
   overflow-wrap:anywhere;transition:color .2s}
 .v.fa{direction:rtl}
 .row:hover:not(:disabled) .v{color:var(--b)}
-/* header rows read LTR: key on the left, value on the right */
-.row.h{direction:ltr;grid-template-columns:minmax(120px,30%) 1fr;padding-block:9px}
-.row.h .k{text-align:left;font:var(--w) 14.5px/1.85 var(--font)}
-.row.h .v{text-align:right}
+.row.h{grid-template-columns:minmax(120px,30%) 1fr;padding-block:9px}
+.row.h .k{direction:ltr;text-align:left;font:var(--w) 14.5px/1.85 var(--font)}
 details{overflow:hidden}
 summary{padding-bottom:18px;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -209,19 +200,11 @@ summary::after{content:"";margin-inline-start:auto;width:8px;height:8px;border:s
 details[open] summary::after{transform:rotate(-135deg)}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--b);outline-offset:-2px}
 footer{margin-top:34px;text-align:center;color:var(--mute);font-size:14px}
-.cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:18px;text-align:start}
-.cmd{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1px solid var(--line);border-radius:16px;
-  background:linear-gradient(180deg,color-mix(in oklab,var(--a) 7%,transparent),transparent),var(--card);
-  color:var(--fg);cursor:copy;transition:transform .2s,border-color .2s,box-shadow .2s}
-.cmd:hover{transform:translateY(-2px);border-color:color-mix(in oklab,var(--a) 55%,var(--line));
-  box-shadow:0 14px 30px -20px var(--a)}
-.cmd:active{transform:scale(.98)}
-.cmd .t{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;color:var(--on);font:700 15px/1 var(--mono);
-  background:linear-gradient(135deg,var(--a),var(--b))}
-.cmd code{direction:ltr;flex:1;font:var(--w) 14.5px/1.4 var(--mono);color:var(--fg);overflow-wrap:anywhere}
-.cmd .tag{flex:none;padding:1px 10px;border:1px solid var(--line);border-radius:999px;color:var(--mute);font-size:12px}
-.cmd .ico{flex:none;color:var(--mute)}
-.cmd:hover .ico{color:var(--b)}
+.cmds{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px}
+.cmd{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);
+  color:var(--mute);font:var(--w) 14px var(--font);cursor:copy;transition:background .2s}
+.cmd:hover{background:color-mix(in oklab,var(--a) 10%,var(--card))}
+.cmd code{direction:ltr;color:var(--fg);font:var(--w) 14px var(--font)}
 .toast{position:fixed;inset-inline:0;bottom:24px;width:max-content;margin:auto;padding:10px 22px;border-radius:999px;background:var(--fg);color:var(--bg);
   font-size:15px;font-weight:400;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .3s,transform .3s}
 .toast.on{opacity:1;transform:none}
@@ -322,10 +305,7 @@ function page(d, nonce, host) {
 <main>
   <header class="top">
     <a class="logo" href="/" aria-label="ichil.ir"><span class="mark">i</span><span>ichil<i>.ir</i></span></a>
-    <span class="top-r">
-      <a class="gh" href="https://github.com/mkydr/ichil.ir" target="_blank" rel="noopener">${ico("external")}GitHub</a>
-      <span class="live">اتصال برقرار است</span>
-    </span>
+    <span class="live">اتصال برقرار است</span>
   </header>
 
   <section class="card hero">
@@ -347,20 +327,10 @@ function page(d, nonce, host) {
 
   <footer>
     <div class="cmds">
-      <button class="cmd" type="button" data-copy="curl ${h}">
-        <span class="t">$</span><code>curl ${h}</code><span class="tag">فقط IP</span>${ico("copy")}
-      </button>
-      <button class="cmd" type="button" data-copy="wget -qO- ${h}">
-        <span class="t">$</span><code>wget -qO- ${h}</code><span class="tag">فقط IP</span>${ico("copy")}
-      </button>
-      <button class="cmd" type="button" data-copy="curl ${h}/detail">
-        <span class="t">$</span><code>curl ${h}/detail</code><span class="tag">JSON</span>${ico("copy")}
-      </button>
-      <button class="cmd" type="button" data-copy="wget -qO- ${h}/detail">
-        <span class="t">$</span><code>wget -qO- ${h}/detail</code><span class="tag">JSON</span>${ico("copy")}
-      </button>
+      <button class="cmd" type="button" data-copy="curl ${h}">${ico("terminal")}<code>curl ${h}</code><span>فقط IP</span></button>
+      <button class="cmd" type="button" data-copy="curl ${h}/detail">${ico("terminal")}<code>curl ${h}/detail</code><span>همه اطلاعات (JSON)</span></button>
     </div>
-    <p>Created with ❤️</p>
+    <p>ساخته‌شده با Cloudflare Workers</p>
   </footer>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -376,11 +346,7 @@ const respond = (body, type, status = 200, extra = {}) =>
 // The font: fetched from the CDN once, cached at the edge, cached by browsers for a year
 async function font() {
   try {
-    // 3s cap: a slow CDN must never keep the browser spinner alive
-    const upstream = await fetch(FONT_URL, {
-      signal: AbortSignal.timeout(3000),
-      cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 31536000, "400-599": 0 } },
-    });
+    const upstream = await fetch(FONT_URL, { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 31536000, "400-599": 0 } } });
     if (upstream.ok) {
       return new Response(upstream.body, {
         headers: { ...BASE_HEADERS, "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" },
