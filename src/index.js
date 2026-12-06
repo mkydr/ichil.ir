@@ -376,7 +376,11 @@ const respond = (body, type, status = 200, extra = {}) =>
 // The font: fetched from the CDN once, cached at the edge, cached by browsers for a year
 async function font() {
   try {
-    const upstream = await fetch(FONT_URL, { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 31536000, "400-599": 0 } } });
+    // 3s cap: a slow CDN must never keep the browser spinner alive
+    const upstream = await fetch(FONT_URL, {
+      signal: AbortSignal.timeout(3000),
+      cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 31536000, "400-599": 0 } },
+    });
     if (upstream.ok) {
       return new Response(upstream.body, {
         headers: { ...BASE_HEADERS, "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" },
