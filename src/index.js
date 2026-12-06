@@ -7,6 +7,10 @@ const TEXT = "text/plain; charset=utf-8";
 const HTML = "text/html; charset=utf-8";
 const JSON_TYPE = "application/json; charset=utf-8";
 
+// Vazirmatn variable font (OFL). Fetched once from jsDelivr, cached at Cloudflare's edge,
+// then served from our own domain, so visitors never talk to a third party.
+const FONT_URL = "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn%5Bwght%5D.woff2";
+
 // Sent with every response
 const BASE_HEADERS = {
   "cache-control": "no-store",
@@ -44,14 +48,14 @@ const SECTIONS = [
     ["latitude", "عرض جغرافیایی", "lat"], ["longitude", "طول جغرافیایی", "lon"], ["timezone", "منطقه زمانی", "clock"],
   ] },
   { title: "شبکه", icon: "wifi", cls: "span-5", fields: [
-    ["ip", "نشانی آی‌پی", "globe"], ["asn", "شماره ASN", "hash"],
-    ["asOrganization", "ارائه‌دهنده", "building"], ["colo", "دیتاسنتر کلودفلر", "server"],
+    ["ip", "IP", "globe"], ["asn", "ASN", "hash"],
+    ["asOrganization", "Organization", "building"], ["colo", "Cloudflare Colo", "server"],
   ] },
   { title: "اتصال", icon: "swap", cls: "span-5", fields: [
-    ["httpProtocol", "پروتکل HTTP", "swap"], ["tlsVersion", "نسخه TLS", "lock"],
+    ["httpProtocol", "HTTP Protocol", "swap"], ["tlsVersion", "TLS Version", "lock"],
   ] },
   { title: "دستگاه شما", icon: "monitor", cls: "full", fields: [
-    ["user_agent", "مرورگر (User‑Agent)", "monitor"], ["accept_language", "زبان مرورگر", "translate"],
+    ["user_agent", "User‑Agent", "monitor"], ["accept_language", "Accept‑Language", "translate"],
   ] },
 ];
 
@@ -119,92 +123,91 @@ function collect(request) {
 
 // CSS lives in its own constant to keep page() readable
 const CSS = `
+@font-face{font-family:Vazirmatn;src:url(/vazirmatn.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
 :root{color-scheme:dark light;
-  --bg:oklch(.14 .025 275);--fg:oklch(.97 .01 275);--mute:oklch(.74 .03 275);--card:oklch(1 0 0/.045);--line:oklch(1 0 0/.1);
-  --a:oklch(.72 .19 285);--b:oklch(.84 .13 200);--ok:oklch(.82 .17 160);--on:oklch(.16 .03 275);--glow:.5;
-  --font:"Vazirmatn","Vazir","IRANSansX","SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-@media(prefers-color-scheme:light){:root{--bg:oklch(.975 .008 275);--fg:oklch(.2 .03 275);--mute:oklch(.46 .03 275);--card:oklch(1 0 0/.72);
-  --line:oklch(.2 .03 275/.1);--a:oklch(.55 .22 285);--b:oklch(.62 .14 215);--ok:oklch(.62 .17 155);--on:#fff;--glow:.22}}
+  --bg:oklch(.14 .025 275);--fg:oklch(.98 .008 275);--mute:oklch(.8 .03 275);--card:oklch(1 0 0/.04);--line:oklch(1 0 0/.09);
+  --a:oklch(.72 .19 285);--b:oklch(.84 .13 200);--ok:oklch(.82 .17 160);--on:oklch(.16 .03 275);--glow:.5;--w:200;--wip:100;
+  --font:Vazirmatn,"Vazir","IRANSansX","SF Arabic","Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif}
+@media(prefers-color-scheme:light){:root{--bg:oklch(.975 .008 275);--fg:oklch(.16 .03 275);--mute:oklch(.4 .03 275);--card:oklch(1 0 0/.72);
+  --line:oklch(.2 .03 275/.1);--a:oklch(.55 .22 285);--b:oklch(.62 .14 215);--ok:oklch(.62 .17 155);--on:#fff;--glow:.22;--w:260;--wip:150}}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
-body{min-height:100vh;background:var(--bg);color:var(--fg);font:300 15px/1.75 var(--font);font-synthesis:none;
+body{min-height:100vh;background:var(--bg);color:var(--fg);font:var(--w) 16px/1.85 var(--font);font-synthesis:none;
   -webkit-font-smoothing:antialiased;overflow-x:hidden}
 ::selection{background:color-mix(in oklab,var(--a) 45%,transparent)}
 body::before,body::after{content:"";position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;pointer-events:none;opacity:var(--glow)}
 body::before{top:-32vmax;inset-inline-start:-18vmax;background:radial-gradient(closest-side,var(--a),transparent);animation:drift 18s ease-in-out infinite alternate}
 body::after{bottom:-38vmax;inset-inline-end:-18vmax;background:radial-gradient(closest-side,var(--b),transparent);animation:drift 23s ease-in-out infinite alternate-reverse}
 main{max-width:1040px;margin:auto;padding:clamp(18px,4vw,40px) clamp(14px,4vw,28px) 48px}
-.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 .sprite{position:absolute;width:0;height:0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.logo{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:300 20px var(--mono);direction:ltr}
-.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:var(--on);font:300 20px var(--font);
+.logo{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:300 21px var(--font);direction:ltr}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:var(--on);font:300 21px/1 var(--font);
   background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 8px 24px -10px var(--a)}
 .logo i{font-style:normal;color:var(--mute)}
-.live{display:inline-flex;align-items:center;gap:9px;color:var(--mute);font-size:13px}
+.live{display:inline-flex;align-items:center;gap:9px;color:var(--mute);font-size:14px}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:ping 2.2s infinite}
 .card{position:relative;border-radius:22px;background:var(--card);border:1px solid var(--line);
   -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
   box-shadow:inset 0 1px 0 oklch(1 0 0/.06),0 24px 48px -32px oklch(0 0 0/.6);animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
-  background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),color-mix(in oklab,var(--a) 16%,transparent),transparent 45%)}
-.card:hover::before{opacity:1}
 .hero{margin-top:26px;padding:clamp(30px,6vw,60px) clamp(16px,4vw,40px) clamp(24px,4vw,36px);text-align:center;border-radius:30px;overflow:hidden}
 .hero::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
   background:conic-gradient(from var(--ang),transparent 0 62%,var(--a),var(--b),transparent);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spin 7s linear infinite}
-.eyebrow{color:var(--mute);font-size:15px}
-.ip{margin:6px 0 2px;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;font:200 clamp(34px,10vw,88px)/1.08 var(--font);
-  letter-spacing:-.03em;font-variant-numeric:tabular-nums;
+.eyebrow{color:var(--mute);font-size:17px}
+.ip{margin:6px 0 2px;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;font:var(--wip) clamp(36px,10.5vw,96px)/1.1 var(--font);
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;
   background:linear-gradient(100deg,var(--fg) 0%,var(--a) 38%,var(--b) 62%,var(--fg) 100%);background-size:240% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s ease-in-out infinite alternate}
-.ip.long{font-size:clamp(20px,5vw,44px);letter-spacing:-.01em}
-.where{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px;color:var(--mute);font-size:16px}
-.badge{padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--fg);font:300 12px/24px var(--mono)}
+.ip.long{font-size:clamp(22px,5.2vw,48px);letter-spacing:0}
+.where{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px;color:var(--mute);font-size:17px}
+.badge{padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--fg);font:300 12px/24px var(--font)}
 .flag{font-size:20px}
 .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:28px}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border:1px solid var(--line);border-radius:999px;
-  background:var(--card);color:var(--fg);font:400 14px var(--font);text-decoration:none;cursor:pointer;transition:transform .2s,background .2s}
+  background:var(--card);color:var(--fg);font:300 15px var(--font);text-decoration:none;cursor:pointer;transition:transform .2s,background .2s}
 .btn:hover{transform:translateY(-2px);background:color-mix(in oklab,var(--a) 12%,var(--card))}
 .btn:active{transform:scale(.97)}
-.btn.primary{border:0;color:var(--on);background:linear-gradient(100deg,var(--a),var(--b));box-shadow:0 12px 30px -14px var(--a)}
+.btn.primary{border:0;color:var(--on);font-weight:400;background:linear-gradient(100deg,var(--a),var(--b));box-shadow:0 12px 30px -14px var(--a)}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
-.hint{margin-top:18px;color:var(--mute);font-size:13px}
+.hint{margin-top:18px;color:var(--mute);font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:14px}
 .span-7{grid-column:span 7;grid-row:span 2}.span-5{grid-column:span 5}.full{grid-column:1/-1}
 .card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}.card:nth-child(4){animation-delay:.24s}.card:nth-child(5){animation-delay:.32s}
-h2,summary{display:flex;align-items:center;gap:10px;padding:18px 20px 8px;color:var(--mute);font-size:14px;font-weight:400}
+h2,summary{display:flex;align-items:center;gap:10px;padding:18px 20px 8px;color:var(--mute);font-size:15px;font-weight:300}
 h2 .ico,summary .ico{color:var(--b)}
-.chip{margin-inline-start:auto;padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--fg);font:300 12px/24px var(--mono)}
+.chip{margin-inline-start:auto;padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--fg);font:var(--w) 13px/24px var(--font);
+  font-variant-numeric:tabular-nums}
 .chip:empty{display:none}
-.row{display:grid;grid-template-columns:18px minmax(88px,34%) 1fr;gap:12px;align-items:start;width:100%;padding:11px 20px;border:0;
-  border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:start;cursor:copy;transition:background .2s}
+.row{display:grid;grid-template-columns:18px minmax(96px,34%) 1fr;gap:12px;align-items:start;width:100%;padding:11px 20px;border:0;
+  border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:start;cursor:copy}
 .row:first-child{border-top-color:transparent}
-.row:hover:not(:disabled){background:color-mix(in oklab,var(--a) 9%,transparent)}
 .row:disabled{cursor:default}
-.row .ico{margin-top:5px;color:var(--mute)}
+.row .ico{margin-top:6px;color:var(--mute)}
 .k{color:var(--mute)}
-.v{direction:ltr;unicode-bidi:isolate;text-align:left;font:300 13.5px/1.75 var(--mono);overflow-wrap:anywhere}
-.v.fa{direction:rtl;font-family:var(--font);font-size:14.5px}
-.row.h{grid-template-columns:minmax(110px,30%) 1fr;padding-block:9px}
-.row.h .k{direction:ltr;text-align:left;font:300 12.5px/1.75 var(--mono)}
+.v{direction:ltr;unicode-bidi:isolate;text-align:left;font:var(--w) 15.5px/1.85 var(--font);font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;transition:color .2s}
+.v.fa{direction:rtl}
+.row:hover:not(:disabled) .v{color:var(--b)}
+.row.h{grid-template-columns:minmax(120px,30%) 1fr;padding-block:9px}
+.row.h .k{direction:ltr;text-align:left;font:var(--w) 14.5px/1.85 var(--font)}
 details{overflow:hidden}
 summary{padding-bottom:18px;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";margin-inline-start:auto;width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .3s}
+summary::after{content:"";margin-inline-start:auto;width:8px;height:8px;border:solid currentColor;border-width:0 1.2px 1.2px 0;transform:rotate(45deg);transition:transform .3s}
 details[open] summary::after{transform:rotate(-135deg)}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--b);outline-offset:-2px}
-footer{margin-top:34px;text-align:center;color:var(--mute);font-size:13px}
+footer{margin-top:34px;text-align:center;color:var(--mute);font-size:14px}
 .cmds{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px}
 .cmd{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);
-  color:var(--mute);font:300 13px var(--font);cursor:copy;transition:background .2s}
+  color:var(--mute);font:var(--w) 14px var(--font);cursor:copy;transition:background .2s}
 .cmd:hover{background:color-mix(in oklab,var(--a) 10%,var(--card))}
-.cmd code{direction:ltr;color:var(--fg);font:300 13px var(--mono)}
+.cmd code{direction:ltr;color:var(--fg);font:var(--w) 14px var(--font)}
 .toast{position:fixed;inset-inline:0;bottom:24px;width:max-content;margin:auto;padding:10px 22px;border-radius:999px;background:var(--fg);color:var(--bg);
-  font-size:14px;font-weight:400;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .3s,transform .3s}
+  font-size:15px;font-weight:400;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .3s,transform .3s}
 .toast.on{opacity:1;transform:none}
 @media(max-width:760px){.span-7,.span-5{grid-column:1/-1;grid-row:auto}.row{padding-inline:16px}h2,summary{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -215,7 +218,7 @@ footer{margin-top:34px;text-align:center;color:var(--mute);font-size:13px}
 @keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--ok) 60%,transparent)}70%,100%{box-shadow:0 0 0 9px transparent}}
 `;
 
-// The page script: copy-on-click, pointer spotlight, live local clock
+// The page script: copy-on-click and a live local clock
 const JS = `
 const $ = (s) => document.querySelector(s);
 const data = JSON.parse($("#data").textContent);
@@ -239,13 +242,6 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-copy], #json");
   if (el) copy(el.id === "json" ? JSON.stringify(data, null, 2) : el.dataset.copy);
 });
-document.addEventListener("pointermove", (e) => {
-  const c = e.target.closest(".card");
-  if (!c) return;
-  const r = c.getBoundingClientRect();
-  c.style.setProperty("--mx", e.clientX - r.left + "px");
-  c.style.setProperty("--my", e.clientY - r.top + "px");
-}, { passive: true });
 const clock = $("#clock");
 if (clock && data.timezone) {
   try {
@@ -299,9 +295,10 @@ function page(d, nonce, host) {
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0b14" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f6f6fb" media="(prefers-color-scheme: light)">
-<meta name="description" content="آی‌پی عمومی و اطلاعات کامل اتصال شما">
+<meta name="description" content="IP عمومی و اطلاعات کامل اتصال شما">
 <title>${esc(d.ip)} · ichil.ir</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c6cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif'%3Ei%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <style nonce="${nonce}">${CSS}</style>
 </head>
 <body>
@@ -313,11 +310,11 @@ function page(d, nonce, host) {
   </header>
 
   <section class="card hero">
-    <p class="eyebrow">آی‌پی عمومی شما</p>
+    <p class="eyebrow">IP عمومی شما</p>
     <div class="ip${d.ip && d.ip.length > 18 ? " long" : ""}" dir="ltr">${esc(d.ip)}</div>
     ${where}
     <div class="actions">
-      <button class="btn primary" type="button"${d.ip ? ` data-copy="${esc0(d.ip)}"` : " disabled"}>${ico("copy")}کپی آی‌پی</button>
+      <button class="btn primary" type="button"${d.ip ? ` data-copy="${esc0(d.ip)}"` : " disabled"}>${ico("copy")}کپی IP</button>
       <button class="btn" id="json" type="button">${ico("braces")}کپی JSON</button>
       <a class="btn" href="/detail">${ico("external")}نمایش JSON</a>
     </div>
@@ -326,12 +323,12 @@ function page(d, nonce, host) {
 
   <div class="grid">
     ${cards}
-    <details class="card full"><summary>${ico("list")}سربرگ‌های درخواست</summary><div>${headerRows}</div></details>
+    <details class="card full"><summary>${ico("list")}Headers</summary><div>${headerRows}</div></details>
   </div>
 
   <footer>
     <div class="cmds">
-      <button class="cmd" type="button" data-copy="curl ${h}">${ico("terminal")}<code>curl ${h}</code><span>فقط آی‌پی</span></button>
+      <button class="cmd" type="button" data-copy="curl ${h}">${ico("terminal")}<code>curl ${h}</code><span>فقط IP</span></button>
       <button class="cmd" type="button" data-copy="curl ${h}/detail">${ico("terminal")}<code>curl ${h}/detail</code><span>همه اطلاعات (JSON)</span></button>
     </div>
     <p>ساخته‌شده با Cloudflare Workers</p>
@@ -347,7 +344,22 @@ function page(d, nonce, host) {
 const respond = (body, type, status = 200, extra = {}) =>
   new Response(body, { status, headers: { ...BASE_HEADERS, "content-type": type, ...extra } });
 
-function route(request) {
+// The font: fetched from the CDN once, cached at the edge, cached by browsers for a year
+async function font() {
+  try {
+    const upstream = await fetch(FONT_URL, { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 31536000, "400-599": 0 } } });
+    if (upstream.ok) {
+      return new Response(upstream.body, {
+        headers: { ...BASE_HEADERS, "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" },
+      });
+    }
+  } catch (err) {
+    console.error("font fetch failed", err);
+  }
+  return respond("Bad Gateway\n", TEXT, 502); // not fatal: the page falls back to system fonts
+}
+
+async function route(request) {
   // Only GET and HEAD (the runtime strips the body for HEAD)
   if (request.method !== "GET" && request.method !== "HEAD") {
     return respond("Method Not Allowed\n", TEXT, 405, { allow: "GET, HEAD" });
@@ -366,10 +378,13 @@ function route(request) {
       const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
       return respond(page(data, nonce, url.host), HTML, 200, {
         "content-security-policy":
-          `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src data:; ` +
+          `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; font-src 'self'; img-src data:; ` +
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       });
     }
+
+    case "/vazirmatn.woff2":
+      return font();
 
     case "/detail":
       return respond(JSON.stringify(collect(request), null, 2) + "\n", JSON_TYPE);
@@ -382,7 +397,7 @@ function route(request) {
 export default {
   async fetch(request) {
     try {
-      return route(request);
+      return await route(request);
     } catch (err) {
       console.error(err); // visible in Workers logs
       return respond("Internal Server Error\n", TEXT, 500);
