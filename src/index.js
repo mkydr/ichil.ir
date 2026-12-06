@@ -44,12 +44,12 @@ const flag = (cc) =>
 
 // Detail panels: each field is [key, Persian label, icon, optional]
 const SECTIONS = [
-  { title: "شبکه", icon: "wifi", fields: [
+  { title: "شبکه", tid: "t-net", icon: "wifi", fields: [
     ["ip", "IP", "globe"], ["asn", "ASN", "hash"], ["asOrganization", "Organization", "building"],
     ["colo", "Cloudflare Colo", "server"], ["rtt", "TCP RTT", "bolt"],
     ["httpProtocol", "HTTP", "swap"], ["tlsVersion", "TLS", "lock"],
   ] },
-  { title: "موقعیت تقریبی", icon: "pin", clock: true, fields: [
+  { title: "موقعیت تقریبی", tid: "t-loc", icon: "pin", clock: true, fields: [
     ["country", "کشور", "flag"], ["region", "استان / ناحیه", "map"], ["city", "شهر", "city"],
     ["postalCode", "کد پستی", "mail"], ["continent", "قاره", "layers"],
     ["latitude", "عرض جغرافیایی", "lat"], ["longitude", "طول جغرافیایی", "lon"], ["timezone", "منطقه زمانی", "clock"],
@@ -172,18 +172,24 @@ main{max-width:980px;margin:auto;padding:clamp(16px,4vw,36px) clamp(14px,4vw,28p
 .btn.primary{background:var(--tq);border-color:var(--tq);color:var(--on);font-weight:700}
 .btn:disabled{opacity:.5;cursor:default}
 
-.route{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(3,1fr);position:relative}
+.route{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:relative}
+.route.p4::before{inset-inline:12.5%}
 .route::before{content:"";position:absolute;top:10px;inset-inline:16.6%;height:2px;background:linear-gradient(to left,var(--line),var(--tq));transform-origin:right;animation:drawx 1s .15s ease-out both}
 .node{display:grid;justify-items:center;text-align:center;gap:1px;padding:0 8px;position:relative}
 .dot{width:22px;height:22px;border-radius:50%;background:var(--bg);border:2px solid var(--line);position:relative;z-index:1;margin-bottom:6px}
+.node.warn .dot{border-color:var(--sf);box-shadow:0 0 0 5px color-mix(in srgb,var(--sf) 22%,transparent)}
+.node em:empty{display:none}
 .node.hot .dot{border-color:var(--tq);box-shadow:0 0 0 5px color-mix(in srgb,var(--tq) 22%,transparent)}
 .node b{font-weight:700}
 .node small{color:var(--mute);font-size:13px;line-height:1.6;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
 .node em{font-style:normal;font-size:14px}
+.proxyline{display:inline-flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;align-items:center;margin-top:12px;padding:3px 14px;border:1px dashed var(--sf);border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:14px;cursor:copy}
+.proxyline b{direction:ltr;unicode-bidi:isolate;color:var(--ink);font-variant-numeric:tabular-nums}
 .verdict{margin:30px auto 0;max-width:640px;padding:12px 16px;border-inline-start:3px solid var(--line);background:var(--panel);border-radius:6px 12px 12px 6px;color:var(--mute);font-size:15px}
 .verdict[data-state=ok]{border-inline-start-color:var(--tq);color:var(--ink)}
 .verdict[data-state=warn]{border-inline-start-color:var(--sf);color:var(--ink)}
 
+#real{margin-top:40px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:40px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .panel.wide{grid-column:1/-1}
@@ -201,8 +207,7 @@ h2 .ico,summary .ico{color:var(--tq)}
 .row:disabled{cursor:default}
 .row.h{grid-template-columns:minmax(120px,30%) 1fr;padding-block:8px}
 .row.h .k{direction:ltr;text-align:left;font-size:14px}
-details.panel,#rtc{margin-top:14px}
-.note{padding:6px 18px 16px;color:var(--mute);font-size:14px}
+details.panel{margin-top:14px}
 [hidden]{display:none!important}
 summary{cursor:pointer;list-style:none;padding-bottom:16px}
 summary::-webkit-details-marker{display:none}
@@ -219,7 +224,8 @@ footer{margin-top:36px;text-align:center;color:var(--mute);font-size:14px}
 .toast.on{opacity:1;transform:none}
 @media(max-width:760px){
   .cols{grid-template-columns:1fr}
-  .route{grid-template-columns:1fr;gap:20px}
+  .route{grid-auto-flow:row;grid-template-columns:1fr;gap:20px}
+  .route.p4::before{inset-inline:auto}
   .route::before{inset-inline:auto;right:10px;top:11px;bottom:11px;width:2px;height:auto;background:linear-gradient(to bottom,var(--tq),var(--line));transform-origin:top;animation-name:drawy}
   .node{grid-template-columns:22px 1fr;justify-items:start;text-align:start;column-gap:14px;padding:0}
   .dot{grid-row:span 3;margin:0}
@@ -256,7 +262,50 @@ document.addEventListener("click", (e) => {
   if (el) copy(el.id === "json" ? JSON.stringify(data, null, 2) : el.dataset.copy);
 });
 
-// Live clock for the IP's timezone
+// ---------- helpers ----------
+const FAM = (ip) => (ip.includes(":") ? 6 : 4);
+const isPrivate = (ip) =>
+  /^(10\\.|127\\.|0\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.)/.test(ip) ||
+  /^(::1|fc|fd|fe[89ab])/i.test(ip) || ip.endsWith(".local");
+const faName = (cc) => { try { const n = new Intl.DisplayNames(["fa"], { type: "region" }).of(cc); return n && n !== cc ? n + " (" + cc + ")" : cc; } catch { return cc; } };
+const flagOf = (cc) => (/^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "");
+const orgLine = (o) => [o.asOrganization, o.asn ? "AS" + String(o.asn).replace(/^AS/i, "") : null].filter(Boolean).join(" · ") || "—";
+const countryLine = (o) => (o.country ? flagOf(o.country) + " " + faName(o.country) : "");
+
+function setVerdict(state, text) { const v = $("#verdict"); v.dataset.state = state; v.textContent = text; }
+function setLead(t) { $("#lead").textContent = t; }
+function setIp(ip) {
+  const el = $("#ip");
+  el.textContent = "";
+  ip.split(/([.:])/).forEach((p, i) => { if (i % 2) { const x = document.createElement("i"); x.textContent = p; el.append(x); } else el.append(p); });
+  el.classList.toggle("long", ip.length > 18);
+  document.title = ip + " · ichil.ir";
+  const b = $("#copyip"); b.dataset.copy = ip; b.disabled = false;
+}
+function setWhere(ip, info) {
+  const w = $("#where"); w.textContent = "";
+  const badge = document.createElement("span"); badge.className = "badge"; badge.textContent = FAM(ip) === 6 ? "IPv6" : "IPv4"; w.append(badge);
+  if (info && info.country && flagOf(info.country)) { const f = document.createElement("span"); f.className = "flag"; f.textContent = flagOf(info.country); w.append(f); }
+  const place = info ? [info.city, info.region, info.country ? faName(info.country) : null].filter(Boolean).join("، ") : "";
+  if (place) { const t = document.createElement("span"); t.textContent = place; w.append(t); }
+}
+function setNode(sel, title, sub, em) {
+  const n = $(sel);
+  n.querySelector("b").textContent = title;
+  n.querySelector("small").textContent = sub;
+  n.querySelector("em").textContent = em || "";
+}
+function addRow(list, label, value) {
+  if (!value) return;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "row"; b.dataset.copy = value; b.title = "کلیک برای کپی";
+  const k = document.createElement("span"); k.className = "k"; k.textContent = label;
+  const v = document.createElement("span"); v.className = "v"; v.textContent = value;
+  b.append(document.createElement("span"), k, v);
+  list.append(b);
+}
+
+// ---------- clock for the IP the server sees ----------
 const clock = $("#clock");
 if (clock && data.timezone) {
   try {
@@ -267,24 +316,114 @@ if (clock && data.timezone) {
   } catch {}
 }
 
-// Does the IP's timezone match the browser's? If not, you are probably behind a VPN/proxy.
+// ---------- WebRTC: ask STUN servers which public address UDP leaves from ----------
+// Proxies and VPNs that only carry web traffic usually do not carry this, so it
+// shows the direct (real) IP. If it equals the server-seen IP, there is no proxy.
+function stun() {
+  return new Promise((resolve) => {
+    if (!window.RTCPeerConnection) return resolve([]);
+    const found = new Set();
+    let pc, done = false, soon;
+    const finish = () => { if (done) return; done = true; clearTimeout(soon); clearTimeout(hard); try { pc.close(); } catch {} resolve([...found]); };
+    const hard = setTimeout(finish, 4000);
+    try {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] });
+      pc.createDataChannel("x");
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) return finish();
+        const p = e.candidate.candidate.split(" ");
+        if (p[7] === "srflx" && p[4] && !isPrivate(p[4])) { found.add(p[4]); clearTimeout(soon); soon = setTimeout(finish, 900); }
+      };
+      pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(finish);
+    } catch { finish(); }
+  });
+}
+
 const offsetOf = (tz) => {
   try { return new Intl.DateTimeFormat("en", { timeZone: tz, timeZoneName: "longOffset" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName").value; }
   catch { return null; }
 };
-const verdict = $("#verdict");
-try {
-  const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (verdict && data.ip && data.timezone && browserTz) {
-    const same = browserTz === data.timezone || (offsetOf(browserTz) && offsetOf(browserTz) === offsetOf(data.timezone));
-    verdict.dataset.state = same ? "ok" : "warn";
-    verdict.textContent = same
-      ? "ساعت مرورگر شما با موقعیت این IP همخوان است؛ به احتمال زیاد این همان IP اینترنت خودتان است."
-      : "ساعت مرورگر شما روی " + browserTz + " است اما این IP در " + data.timezone + " ثبت شده. احتمالاً از VPN، پروکسی یا تونل استفاده می‌کنید و این آدرس مربوط به خروجی آن است، نه اینترنت اصلی شما.";
-  }
-} catch {}
+function tzMismatch() {
+  try {
+    const btz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!data.timezone || !btz) return null;
+    const same = btz === data.timezone || (offsetOf(btz) && offsetOf(btz) === offsetOf(data.timezone));
+    return same ? null : btz;
+  } catch { return null; }
+}
 
-// Webfont (51 KB, served by this Worker): only after the page has finished loading.
+async function detect() {
+  setVerdict("idle", "در حال تشخیص IP واقعی شما…");
+  const seen = data.ip;
+  const all = await stun();
+  data.webrtc_ips = all;
+  const same = seen ? all.filter((ip) => FAM(ip) === FAM(seen)) : all;
+  const btz = tzMismatch();
+
+  // A) Both paths agree: no separate proxy
+  if (seen && same.includes(seen)) {
+    data.real_ip = seen; data.via_proxy = false;
+    setLead("IP واقعی شما");
+    if (btz) setVerdict("warn", "هر دو مسیر از یک خروجی می‌گذرند اما ساعت مرورگر شما روی " + btz + " است و IP در " + data.timezone + " ثبت شده. احتمالاً VPN سراسری دارید و IP اصلی شما قابل تشخیص نیست.");
+    else setVerdict("ok", "IP دیده‌شده توسط وب و IP تشخیص‌داده‌شده با WebRTC یکی هستند؛ پروکسی در مسیر شما نیست.");
+    return;
+  }
+
+  // B) WebRTC shows a different address of the same family: that is the real one, the server-seen one is a proxy
+  if (same.length) {
+    const real = same[0];
+    data.real_ip = real; data.proxy_ip = seen; data.via_proxy = true;
+    setLead("IP واقعی شما");
+    setIp(real);
+    setWhere(real, null);
+    const pl = $("#proxyline");
+    pl.textContent = "";
+    const lab = document.createElement("span"); lab.textContent = "پروکسی / VPN:";
+    const ipb = document.createElement("b"); ipb.textContent = seen;
+    const org = document.createElement("span"); org.textContent = [data.asOrganization, data.country ? flagOf(data.country) : ""].filter(Boolean).join(" ");
+    pl.append(lab, ipb, org);
+    pl.dataset.copy = seen; pl.hidden = false;
+    $("#t-net").textContent = "شبکه (پروکسی / VPN)";
+    $("#t-loc").textContent = "موقعیت (پروکسی / VPN)";
+    setVerdict("warn", "ترافیک وب شما از یک پروکسی یا VPN می‌گذرد (" + seen + "). IP واقعی اینترنت شما با WebRTC تشخیص داده شد و بالا نمایش داده می‌شود.");
+    setNode("#n-proxy", "پروکسی / VPN", orgLine(data), countryLine(data));
+    $("#n-proxy").hidden = false; $("#route").classList.add("p4");
+    setNode("#n-isp", "اینترنت واقعی شما", "…", "");
+
+    let info = null;
+    try { const r = await fetch("/lookup?ip=" + encodeURIComponent(real)); if (r.ok) info = await r.json(); } catch {}
+    if (info) {
+      data.real = info;
+      setWhere(real, info);
+      setNode("#n-isp", "اینترنت واقعی شما", orgLine(info), countryLine(info));
+      const list = $("#real .list");
+      list.textContent = "";
+      addRow(list, "IP", real);
+      addRow(list, "ASN", info.asn ? "AS" + String(info.asn).replace(/^AS/i, "") : "");
+      addRow(list, "Organization", info.asOrganization);
+      addRow(list, "کشور", info.country ? faName(info.country) : "");
+      addRow(list, "استان / ناحیه", info.region);
+      addRow(list, "شهر", info.city);
+      addRow(list, "منطقه زمانی", info.timezone);
+      $("#real").hidden = false;
+    } else {
+      setNode("#n-isp", "اینترنت واقعی شما", real, "");
+    }
+    return;
+  }
+
+  // C) WebRTC gave nothing usable: fall back to the server-seen IP and say how sure we are
+  data.real_ip = null; data.via_proxy = btz ? true : null;
+  if (btz) {
+    setLead("IP خروجی شما (احتمالاً پروکسی)");
+    setVerdict("warn", "ساعت مرورگر شما روی " + btz + " است اما این IP در " + data.timezone + " ثبت شده. احتمالاً از VPN یا پروکسی استفاده می‌کنید؛ IP واقعی شما با WebRTC تشخیص داده نشد (شاید STUN در شبکه شما بسته است).");
+  } else {
+    setVerdict("ok", "ساعت مرورگر شما با موقعیت این IP همخوان است؛ به احتمال زیاد این همان IP اینترنت خودتان است.");
+  }
+}
+detect().catch(() => {});
+
+// ---------- webfont (51 KB, served by this Worker) after the page has finished loading ----------
 addEventListener("load", () => {
   if (!window.FontFace || (navigator.connection && navigator.connection.saveData)) return;
   setTimeout(() => {
@@ -292,50 +431,6 @@ addEventListener("load", () => {
       .load().then((f) => { document.fonts.add(f); document.documentElement.classList.add("vz"); }).catch(() => {});
   }, 300);
 });
-
-// WebRTC check: asks STUN servers which public address a UDP packet leaves from.
-// A proxy or VPN that only carries web traffic often does not carry this, so it can
-// reveal your direct IP. If it matches the main IP, the whole device is tunnelled.
-const rtcBox = $("#rtc");
-async function webrtc() {
-  if (!rtcBox || !window.RTCPeerConnection) return;
-  const found = new Set();
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }] });
-  pc.createDataChannel("x");
-  pc.onicecandidate = (e) => {
-    if (!e.candidate) return;
-    const parts = e.candidate.candidate.split(" ");
-    if (parts[7] === "srflx" && parts[4]) found.add(parts[4]);
-  };
-  await pc.setLocalDescription(await pc.createOffer());
-  await new Promise((done) => {
-    const t = setTimeout(done, 5000);
-    pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); done(); } });
-  });
-  pc.close();
-  const ips = [...found];
-  const list = rtcBox.querySelector(".list");
-  if (!ips.length) { list.textContent = "نتیجه‌ای دریافت نشد (سرورهای STUN در دسترس نبودند یا WebRTC بسته است)."; list.className = "list note"; }
-  else {
-    list.className = "list";
-    list.textContent = "";
-    for (const ip of ips) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "row"; b.dataset.copy = ip; b.title = "کلیک برای کپی";
-      const k = document.createElement("span"); k.className = "k"; k.textContent = ip === data.ip ? "همان IP بالا" : "متفاوت";
-      const v = document.createElement("span"); v.className = "v"; v.textContent = ip;
-      b.append(document.createElement("span"), k, v);
-      list.append(b);
-    }
-    const other = ips.find((ip) => ip !== data.ip);
-    if (other && verdict) {
-      verdict.dataset.state = "warn";
-      verdict.textContent = "از طریق WebRTC یک IP دیگر دیده شد: " + other + " — احتمالاً این IP مستقیم اینترنت شماست، و ترافیک وب شما از VPN/پروکسی می‌گذرد.";
-    }
-  }
-  rtcBox.hidden = false;
-}
-addEventListener("load", () => { setTimeout(() => webrtc().catch(() => {}), 500); });
 `;
 
 function page(d, nonce, host) {
@@ -358,8 +453,8 @@ function page(d, nonce, host) {
   };
 
   const panels = SECTIONS.map(
-    ({ title, icon, cls, clock, fields }) =>
-      `<section class="panel${cls ? " " + cls : ""}"><h2>${ico(icon)}${title}${clock && d.timezone ? '<span class="chip" id="clock" dir="ltr"></span>' : ""}</h2>` +
+    ({ title, tid, icon, cls, clock, fields }) =>
+      `<section class="panel${cls ? " " + cls : ""}"><h2>${ico(icon)}<span${tid ? ` id="${tid}"` : ""}>${title}</span>${clock && d.timezone ? '<span class="chip" id="clock" dir="ltr"></span>' : ""}</h2>` +
       `<div>${fields.map(row).join("")}</div></section>`,
   ).join("");
 
@@ -368,17 +463,20 @@ function page(d, nonce, host) {
     .join("");
 
   const place = [d.city, d.region, d.country ? faCountry(d.country) : null].filter(Boolean).join("، ");
-  const where = d.ip_version || place
-    ? `<p class="where">${d.ip_version ? `<span class="badge">${d.ip_version}</span>` : ""}${d.country && flag(d.country) ? `<span class="flag">${flag(d.country)}</span>` : ""}<span>${esc0(place)}</span></p>`
-    : "";
+  const whereInner =
+    (d.ip_version ? `<span class="badge">${d.ip_version}</span>` : "") +
+    (d.country && flag(d.country) ? `<span class="flag">${flag(d.country)}</span>` : "") +
+    (place ? `<span>${esc0(place)}</span>` : "");
 
   // 185.11.71.130 -> octets with accent-coloured dots
   const ipHtml = d.ip ? d.ip.split(/([.:])/).map((p, i) => (i % 2 ? `<i>${p}</i>` : esc0(p))).join("") : "—";
 
-  const route = `<ol class="route" aria-label="مسیر اتصال">
-    <li class="node"><span class="dot"></span><b>شما</b><small>مرورگر یا ترمینال</small></li>
-    <li class="node hot"><span class="dot"></span><b>خروجی اینترنت شما</b><small>${esc(d.asOrganization)}${d.asn ? ` · AS${esc0(d.asn)}` : ""}</small>${d.country ? `<em>${flag(d.country)} ${esc0(faCountry(d.country))}</em>` : ""}</li>
-    <li class="node"><span class="dot"></span><b>Cloudflare</b><small>${esc(d.colo)}${d.rtt ? ` · ${esc0(d.rtt)} ms` : ""}</small></li>
+  const orgLine = `${esc(d.asOrganization)}${d.asn ? ` · AS${esc0(d.asn)}` : ""}`;
+  const route = `<ol class="route" id="route" aria-label="مسیر اتصال">
+    <li class="node"><span class="dot"></span><b>شما</b><small>مرورگر یا ترمینال</small><em></em></li>
+    <li class="node hot" id="n-isp"><span class="dot"></span><b>خروجی اینترنت شما</b><small>${orgLine}</small><em>${d.country ? `${flag(d.country)} ${esc0(faCountry(d.country))}` : ""}</em></li>
+    <li class="node warn" id="n-proxy" hidden><span class="dot"></span><b>پروکسی / VPN</b><small></small><em></em></li>
+    <li class="node"><span class="dot"></span><b>Cloudflare</b><small>${esc(d.colo)}${d.rtt ? ` · ${esc0(d.rtt)} ms` : ""}</small><em></em></li>
   </ol>`;
 
   const json = JSON.stringify(d).replace(/</g, "\\u003c");
@@ -406,11 +504,12 @@ function page(d, nonce, host) {
   </header>
 
   <section class="hero">
-    <p class="lead">IP عمومی شما</p>
-    <h1 class="ip${d.ip && d.ip.length > 18 ? " long" : ""}" dir="ltr">${ipHtml}</h1>
-    ${where}
+    <p class="lead" id="lead">IP عمومی شما</p>
+    <h1 class="ip${d.ip && d.ip.length > 18 ? " long" : ""}" id="ip" dir="ltr">${ipHtml}</h1>
+    <p class="where" id="where">${whereInner}</p>
+    <button class="proxyline" id="proxyline" type="button" hidden></button>
     <div class="actions">
-      <button class="btn primary" type="button"${d.ip ? ` data-copy="${esc0(d.ip)}"` : " disabled"}>${ico("copy")}کپی IP</button>
+      <button class="btn primary" id="copyip" type="button"${d.ip ? ` data-copy="${esc0(d.ip)}"` : " disabled"}>${ico("copy")}کپی IP</button>
       <button class="btn" id="json" type="button">${ico("braces")}کپی JSON</button>
       <a class="btn" href="/detail">${ico("external")}نمایش JSON</a>
     </div>
@@ -419,8 +518,8 @@ function page(d, nonce, host) {
   ${route}
   <p class="verdict" id="verdict" data-state="idle" role="status">این همان آدرسی است که Cloudflare از اتصال شما می‌بیند؛ اگر از VPN، پروکسی یا NAT اپراتور استفاده کنید، آدرس خروجی آن نمایش داده می‌شود.</p>
 
+  <section class="panel" id="real" hidden><h2>${ico("globe")}IP واقعی شما</h2><div class="list"></div></section>
   <div class="cols">${panels}</div>
-  <section class="panel" id="rtc" hidden><h2>${ico("swap")}IP از مسیر WebRTC</h2><div class="list note">در حال بررسی…</div></section>
   <details class="panel"><summary>${ico("list")}Headers</summary><div>${headerRows}</div></details>
 
   <footer>
@@ -442,6 +541,58 @@ function page(d, nonce, host) {
 
 const respond = (body, type, status = 200, extra = {}) =>
   new Response(body, { status, headers: { ...BASE_HEADERS, "content-type": type, ...extra } });
+
+// ---- /lookup?ip=…  (location + ISP for an address other than the caller's) ----
+function isPublicIp(ip) {
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) {
+    const o = ip.split(".").map(Number);
+    if (o.some((n) => n > 255)) return false;
+    const [a, b] = o;
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)));
+  }
+  if (ip.includes(":") && ip.length <= 39 && /^[0-9a-f:]+$/i.test(ip)) return !/^(::1?$|fc|fd|fe[89ab]|ff|::ffff)/i.test(ip);
+  return false;
+}
+
+const GEO_PROVIDERS = [
+  async (ip) => {
+    const j = await getJson(`https://ipwho.is/${ip}`);
+    if (!j.success) throw new Error("ipwho.is");
+    return { country: j.country_code, region: j.region, city: j.city, timezone: j.timezone?.id, asn: j.connection?.asn, asOrganization: j.connection?.org || j.connection?.isp };
+  },
+  async (ip) => {
+    const j = await getJson(`https://ipapi.co/${ip}/json/`);
+    if (j.error) throw new Error("ipapi.co");
+    return { country: j.country_code, region: j.region, city: j.city, timezone: j.timezone, asn: j.asn, asOrganization: j.org };
+  },
+  async (ip) => {
+    const j = await getJson(`https://ipinfo.io/${ip}/json`);
+    if (j.bogon || !j.country) throw new Error("ipinfo.io");
+    const m = /^AS(\d+)\s+(.*)$/.exec(j.org ?? "");
+    return { country: j.country, region: j.region, city: j.city, timezone: j.timezone, asn: m ? Number(m[1]) : null, asOrganization: m ? m[2] : j.org };
+  },
+];
+
+async function getJson(url) {
+  const r = await fetch(url, { cf: { cacheEverything: true, cacheTtl: 86400 }, signal: AbortSignal.timeout(3500) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+async function lookup(url) {
+  const ip = (url.searchParams.get("ip") ?? "").trim();
+  if (!isPublicIp(ip)) return respond(JSON.stringify({ error: "invalid or non-public ip" }) + "\n", JSON_TYPE, 400);
+  for (const provider of GEO_PROVIDERS) {
+    try {
+      const info = await provider(ip);
+      return respond(JSON.stringify({ ip, ...info }) + "\n", JSON_TYPE, 200, { "cache-control": "public, max-age=3600" });
+    } catch (err) {
+      console.error("geo provider failed", String(err));
+    }
+  }
+  return respond(JSON.stringify({ error: "lookup failed" }) + "\n", JSON_TYPE, 502);
+}
 
 // Serve the embedded font (decoded once per isolate)
 let fontBytes;
@@ -472,7 +623,7 @@ async function route(request) {
       return respond(page(data, nonce, url.host), HTML, 200, {
         vary: "Accept",
         "content-security-policy":
-          `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; font-src 'self'; img-src data:; ` +
+          `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; font-src 'self'; connect-src 'self'; img-src data:; ` +
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
       });
     }
@@ -483,6 +634,9 @@ async function route(request) {
     case "/detail":
     case "/json":
       return respond(JSON.stringify(collect(request), null, 2) + "\n", JSON_TYPE);
+
+    case "/lookup":
+      return lookup(url);
 
     case "/vazirmatn.woff2":
       return font();
